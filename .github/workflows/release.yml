@@ -1,0 +1,77 @@
+# Builds the Windows setup with Inno Setup, tests it, and publishes the DOB Records release.
+# Start it from the Actions tab (Run workflow). It uses the files on the temporary "release-assets" branch
+# and deletes that branch when done.
+name: Build and publish DOB Records release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version
+        default: "0.9.0"
+permissions:
+  contents: write
+env:
+  VERSION: ${{ inputs.version }}
+  EXTENSION_ID: ppadopoagnbdpkjnmlphogaaapdajbnn
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-assets
+
+      - name: Reassemble files and check their SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir out
+          cat assets/DOB-Records-Beta-mac.dmg.part-* > out/DOB-Records-Beta-mac.dmg
+          cat assets/windows-build.zip.part-* > windows-build.zip
+          cp assets/DOB-Records-sample-backups.zip out/
+          sha256sum -c assets/SOURCE-SHA256SUMS
+
+      - name: Build the Windows setup (Inno Setup 6)
+        shell: pwsh
+        run: |
+          Expand-Archive windows-build.zip -DestinationPath build
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          choco upgrade innosetup -y --no-progress | Out-Null  # 6.3+ needed for x64compatible
+          & $iscc /Q "build\windows\DOB Records Setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Copy-Item "build\windows\DOB-Records-Setup-Windows.exe" out\
+
+      - name: Test install, helper answer, uninstall keeps archives
+        shell: pwsh
+        run: |
+          $p = Start-Process "out\DOB-Records-Setup-Windows.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content setup.log -Tail 40; throw "setup exit $($p.ExitCode)" }
+          $rt = "$env:LOCALAPPDATA\DOB Records"
+          if (-not (Test-Path "$rt\native-host.cmd")) { Get-Content setup.log -Tail 40; throw "helper not installed" }
+          $hostFile = (Get-ItemProperty 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.doblater.app').'(default)'
+          $manifest = Get-Content $hostFile -Raw | ConvertFrom-Json
+          if ($manifest.allowed_origins -notcontains "chrome-extension://$env:EXTENSION_ID/") { throw "host not registered for the store extension" }
+          & "$rt\runtime\node.exe" assets\ci\hello.mjs "$rt\native-host.cmd" $env:EXTENSION_ID
+          if ($LASTEXITCODE -ne 0) { throw "helper did not answer" }
+          $archive = "$env:USERPROFILE\DOB Records Archives\Archives\CI-marker"
+          New-Item -ItemType Directory -Force $archive | Out-Null
+          Set-Content "$archive\keep.txt" "synthetic"
+          Start-Process "$env:LOCALAPPDATA\DOB Records Setup\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path "$rt"); $i++) { Start-Sleep 1 }
+          if (Test-Path "$rt") { throw "helper folder not removed" }
+          if (Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.doblater.app') { throw "registration not removed" }
+          if (-not (Test-Path "$archive\keep.txt")) { throw "uninstall removed archives" }
+          Write-Host "Install, helper answer, uninstall and archive preservation: OK"
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum DOB-Records-Beta-mac.dmg DOB-Records-Setup-Windows.exe DOB-Records-sample-backups.zip > SHA256SUMS.txt)
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target main \
+            --title "DOB Records - Beta $VERSION" \
+            --notes "DOB Records - Beta $VERSION helper. Mac: DOB-Records-Beta-mac.dmg (macOS 12+). Windows: DOB-Records-Setup-Windows.exe (Windows 10/11). DOB-Records-sample-backups.zip contains synthetic example backups (no real data). SHA256SUMS.txt lists the checksums. Instructions: https://dob-records.github.io/" \
+            out/DOB-Records-Beta-mac.dmg out/DOB-Records-Setup-Windows.exe out/DOB-Records-sample-backups.zip out/SHA256SUMS.txt
+          git push origin --delete release-assets
