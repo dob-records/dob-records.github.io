@@ -1,6 +1,6 @@
-# Builds the Windows setup with Inno Setup, tests it, and publishes the DOB Records release.
+# Builds the Windows setup with Inno Setup, tests it, publishes the DOB Records release and checks the public downloads.
 # Start it from the Actions tab (Run workflow). It uses the files on the temporary "release-assets" branch
-# and deletes that branch when done.
+# and deletes that branch when done. Every step has a time limit; on a failure the reason is shown as an annotation.
 name: Build and publish DOB Records release
 on:
   workflow_dispatch:
@@ -13,15 +13,18 @@ permissions:
 env:
   VERSION: ${{ inputs.version }}
   EXTENSION_ID: ppadopoagnbdpkjnmlphogaaapdajbnn
+  FILES: DOB-Records-Beta-mac.dmg DOB-Records-Setup-Windows.exe DOB-Records-sample-backups.zip
 jobs:
   release:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: release-assets
 
       - name: Reassemble files and check their SHA-256
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -32,46 +35,111 @@ jobs:
           sha256sum -c assets/SOURCE-SHA256SUMS
 
       - name: Build the Windows setup (Inno Setup 6)
+        timeout-minutes: 10
         shell: pwsh
         run: |
           Expand-Archive windows-build.zip -DestinationPath build
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           choco upgrade innosetup -y --no-progress | Out-Null  # 6.3+ needed for x64compatible
           & $iscc /Q "build\windows\DOB Records Setup.iss"
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=Build::Inno Setup failed"; throw "Inno Setup failed" }
           Copy-Item "build\windows\DOB-Records-Setup-Windows.exe" out\
 
-      - name: Test install, helper answer, uninstall keeps archives
+      - name: Test install, consent, helper answer, uninstall keeps archives
+        timeout-minutes: 10
         shell: pwsh
         run: |
-          $p = Start-Process "out\DOB-Records-Setup-Windows.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
-          if ($p.ExitCode -ne 0) { Get-Content setup.log -Tail 40; throw "setup exit $($p.ExitCode)" }
+          $ErrorActionPreference = 'Stop'
           $rt = "$env:LOCALAPPDATA\DOB Records"
-          if (-not (Test-Path "$rt\native-host.cmd")) { Get-Content setup.log -Tail 40; throw "helper not installed" }
-          $hostFile = (Get-ItemProperty 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.doblater.app').'(default)'
-          $manifest = Get-Content $hostFile -Raw | ConvertFrom-Json
-          if ($manifest.allowed_origins -notcontains "chrome-extension://$env:EXTENSION_ID/") { throw "host not registered for the store extension" }
-          & "$rt\runtime\node.exe" assets\ci\hello.mjs "$rt\native-host.cmd" $env:EXTENSION_ID
-          if ($LASTEXITCODE -ne 0) { throw "helper did not answer" }
-          $archive = "$env:USERPROFILE\DOB Records Archives\Archives\CI-marker"
-          New-Item -ItemType Directory -Force $archive | Out-Null
-          Set-Content "$archive\keep.txt" "synthetic"
-          Start-Process "$env:LOCALAPPDATA\DOB Records Setup\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
-          for ($i = 0; $i -lt 60 -and (Test-Path "$rt"); $i++) { Start-Sleep 1 }
-          if (Test-Path "$rt") { throw "helper folder not removed" }
-          if (Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.doblater.app') { throw "registration not removed" }
-          if (-not (Test-Path "$archive\keep.txt")) { throw "uninstall removed archives" }
-          Write-Host "Install, helper answer, uninstall and archive preservation: OK"
+          $hostKey = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.doblater.app'
+          function Note($level, $title, $text) {
+            $t = ($text | Out-String).Trim() -replace '%','%25' -replace "`r",'' -replace "`n",'%0A'
+            if ($t.Length -gt 3500) { $t = $t.Substring($t.Length - 3500) }
+            Write-Host "::${level} title=${title}::${t}"
+          }
+          function Tail($file) { if (Test-Path $file) { (Get-Content $file -Tail 60) -join "`n" } else { "($file not written)" } }
+          function Procs { Get-Process | Where-Object { $_.Name -match 'DOB-Records|^node$|^unins|^_iu|\.tmp$' } | Format-Table Id, Name, StartTime -AutoSize | Out-String }
+          function Stop-Leftovers { Get-Process | Where-Object { $_.Name -match 'DOB-Records|^unins|^_iu|\.tmp$' } | Stop-Process -Force -ErrorAction SilentlyContinue }
+          function Run($file, $argList, $seconds, $label) {
+            $p = Start-Process $file -ArgumentList $argList -PassThru
+            $null = $p.Handle  # keeps the exit code readable after WaitForExit
+            if (-not $p.WaitForExit($seconds * 1000)) {
+              $procs = Procs; Stop-Leftovers
+              throw "$label did not finish within $seconds s (killed). Processes still running:`n$procs"
+            }
+            Write-Host "$label exit code $($p.ExitCode)"
+            return $p.ExitCode
+          }
+          try {
+            # 1. Silent setup without consent must install nothing, and must end by itself.
+            $code = Run "out\DOB-Records-Setup-Windows.exe" @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup-noconsent.log') 120 'Setup without consent'
+            if (Test-Path "$rt\native-host.cmd") { throw "setup without consent installed the helper" }
+            if ($code -eq 0) { throw "setup without consent reported success" }
+            Write-Host "Without consent: nothing installed (exit $code). OK"
+
+            # 2. Silent setup with explicit consent installs the helper for the store extension only.
+            $code = Run "out\DOB-Records-Setup-Windows.exe" @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CONSENT=yes','/LOG=setup.log') 300 'Setup'
+            if ($code -ne 0) { throw "setup exit code $code" }
+            if (-not (Test-Path "$rt\native-host.cmd")) { throw "helper not installed" }
+            $manifest = Get-Content ((Get-ItemProperty $hostKey).'(default)') -Raw | ConvertFrom-Json
+            if ($manifest.allowed_origins -notcontains "chrome-extension://$env:EXTENSION_ID/") { throw "host not registered for the store extension" }
+            if (@($manifest.allowed_origins).Count -ne 1) { throw "host registered for more than the store extension" }
+
+            # 3. The installed helper answers the way Chrome talks to it.
+            $hello = Start-Process "$rt\runtime\node.exe" -ArgumentList @('assets\ci\hello.mjs', "`"$rt\native-host.cmd`"", $env:EXTENSION_ID) -NoNewWindow -PassThru -RedirectStandardOutput hello.out -RedirectStandardError hello.err
+            $null = $hello.Handle
+            if (-not $hello.WaitForExit(60000)) { $hello | Stop-Process -Force; throw "helper check did not finish within 60 s" }
+            Get-Content hello.out, hello.err -ErrorAction SilentlyContinue | Write-Host
+            if ($hello.ExitCode -ne 0) { throw "helper did not answer: $((Get-Content hello.out, hello.err -ErrorAction SilentlyContinue) -join ' ')" }
+
+            # 4. Uninstall removes the helper and its registration but keeps the archive folder.
+            $archive = "$env:USERPROFILE\DOB Records Archives\Archives\CI-marker"
+            New-Item -ItemType Directory -Force $archive | Out-Null
+            Set-Content "$archive\keep.txt" "synthetic"
+            Run "$env:LOCALAPPDATA\DOB Records Setup\unins000.exe" @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=uninstall.log') 120 'Uninstaller start' | Out-Null
+            # the uninstaller hands over to a copy of itself in the temporary folder; wait for that copy too
+            for ($i = 0; $i -lt 120 -and ((Test-Path $rt) -or (Get-Process | Where-Object { $_.Name -match '^_iu|^unins' })); $i++) { Start-Sleep 1 }
+            if (Get-Process | Where-Object { $_.Name -match '^_iu|^unins' }) { throw "uninstaller still running after 120 s:`n$(Procs)" }
+            if (Test-Path $rt) { throw "helper folder not removed" }
+            if (Test-Path $hostKey) { throw "registration not removed" }
+            if (-not (Test-Path "$archive\keep.txt")) { throw "uninstall removed archives" }
+            Note notice 'Windows install test' "OK: no install without consent (exit code shown above); silent install with consent; helper answered the store extension; uninstall removed helper and registration and kept the archive folder."
+          } catch {
+            Stop-Leftovers
+            Note error 'Windows install test failed' $_.Exception.Message
+            Note warning 'setup-noconsent.log (last lines)' (Tail 'setup-noconsent.log')
+            Note warning 'setup.log (last lines)' (Tail 'setup.log')
+            Note warning 'uninstall.log (last lines)' (Tail 'uninstall.log')
+            throw
+          }
 
       - name: Publish the release
+        timeout-minutes: 10
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          (cd out && sha256sum DOB-Records-Beta-mac.dmg DOB-Records-Setup-Windows.exe DOB-Records-sample-backups.zip > SHA256SUMS.txt)
+          (cd out && sha256sum $FILES > SHA256SUMS.txt)
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target main \
             --title "DOB Records - Beta $VERSION" \
             --notes "DOB Records - Beta $VERSION helper. Mac: DOB-Records-Beta-mac.dmg (macOS 12+). Windows: DOB-Records-Setup-Windows.exe (Windows 10/11). DOB-Records-sample-backups.zip contains synthetic example backups (no real data). SHA256SUMS.txt lists the checksums. Instructions: https://dob-records.github.io/" \
             out/DOB-Records-Beta-mac.dmg out/DOB-Records-Setup-Windows.exe out/DOB-Records-sample-backups.zip out/SHA256SUMS.txt
-          git push origin --delete release-assets
+
+      - name: Check the public download links
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir check
+          for f in $FILES SHA256SUMS.txt; do
+            curl -fsSL --retry 5 --retry-delay 10 --max-time 300 -o "check/$f" "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$f" \
+              || { echo "::error title=Download check::$f is not downloadable"; exit 1; }
+          done
+          (cd check && sha256sum -c SHA256SUMS.txt) || { echo "::error title=Download check::a downloaded file does not match SHA256SUMS.txt"; exit 1; }
+          echo "::notice title=Download check::All public download links work and match SHA256SUMS.txt: $FILES SHA256SUMS.txt"
+
+      - name: Remove the temporary branch
+        timeout-minutes: 5
+        shell: bash
+        run: git push origin --delete release-assets
