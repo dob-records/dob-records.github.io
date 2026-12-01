@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOB Records - Beta support</title><meta name="description" content="Support for DOB Records - Beta by DOB Later: backs up your own NYC DOB NOW filings to your computer.">
+<style>
+:root{--ink:#1d2733;--muted:#5b6673;--line:#d9dee5;--accent:#1d4f8c;--bg:#fff;--soft:#f4f7fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e6eaf0;--muted:#a3adba;--line:#344050;--accent:#8fb6f0;--bg:#141a21;--soft:#1c242e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:1px solid var(--line)}header div,main,footer div{max-width:760px;margin:0 auto;padding:16px}
+header a{color:var(--ink);text-decoration:none;font-weight:600}header span{color:var(--muted);font-weight:400}
+h1{font-size:1.7rem;margin:.6rem 0 .3rem;color:var(--accent)}h2{font-size:1.15rem;margin:1.8rem 0 .4rem;padding-top:.6rem;border-top:1px solid var(--line)}
+a{color:var(--accent)}ol,ul{padding-left:1.3rem}li{margin:.3rem 0}.muted{color:var(--muted)}
+.box{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin:1rem 0}
+footer{border-top:1px solid var(--line);margin-top:2rem;color:var(--muted);font-size:.9rem}
+</style></head>
+<body>
+<header><div><a href="./">DOB Later <span>· DOB Records - Beta</span></a></div></header>
+<main>
+<h1>DOB Records - Beta</h1>
+<p>DOB Records is a Chrome extension with a small helper program for Mac and Windows. It backs up your own NYC DOB NOW filings, with the original documents DOB NOW provides, to a folder on your computer. It only reads DOB NOW: it never saves, submits, pays or changes anything there. Nothing is sent to us.</p>
+<p class="muted">Private beta, by invitation. Free. DOB Records is not affiliated with or endorsed by the NYC Department of Buildings.</p>
+
+<h2>Contact and support</h2>
+<p>E-mail <a href="mailto:nyc.dob.later@gmail.com">nyc.dob.later@gmail.com</a>. Say whether you use a Mac or Windows and what you saw. Please do not send passwords, and do not send filing documents unless we ask.</p>
+<p>If a backup goes wrong, click <b>Report a problem</b> in DOB Records. It writes a report you can read before sending; it contains no filing numbers, addresses, documents or screenshots.</p>
+
+<h2>Getting started</h2>
+<ol>
+<li><b>Install the helper</b> (it saves the backups to your computer):
+ <ul>
+ <li>Mac (macOS 12 or later): <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Beta-mac.dmg">download DOB Records for Mac</a> (.dmg, about 105 MB). Open it and double-click <b>DOB Records Setup</b>. The first time, macOS says it could not verify the app: click <b>Done</b>, then <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</li>
+ <li>Windows 10 or 11: <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Setup-Windows.exe">download DOB Records Setup for Windows</a> (.exe) and run it. If Windows shows “Windows protected your PC”, click <b>More info → Run anyway</b>. No administrator rights are needed.</li>
+ </ul></li>
+<li><b>Add the extension</b> from the Chrome Web Store link in your invitation. The welcome page that opens checks the helper and explains what Chrome will ask.</li>
+<li><b>Back up:</b> click the DOB Records icon, sign in to DOB NOW yourself, choose <b>Find my filings</b>, tick filings and click <b>Start Backup</b>. Afterwards, <b>Records</b> lists your backups; each backup also has its own page that opens in any browser.</li>
+</ol>
+<p class="muted">The beta helper is not registered with Apple or Microsoft, so each new version asks for that approval once. You never need to change security settings or use Terminal.</p>
+
+<h2>Try it with example records</h2>
+<p>To see Records without a DOB NOW account (for example, for review), download the <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-sample-backups.zip">example backups</a> and unzip them. They are synthetic: invented filing numbers, no real data. When the helper's setup asks where to keep records, choose <b>Choose another folder…</b> (Mac) or <b>Browse</b> (Windows) and select the unzipped <b>DOB Records Archives</b> folder. Records then lists the examples.</p>
+<p class="muted">All downloads: <a href="https://github.com/dob-records/dob-records.github.io/releases/latest">latest release</a>.</p>
+
+<h2>Your records</h2>
+<ul>
+<li>Backups stay in the folder you choose (normally <b>DOB Records Archives</b> in your home folder).</li>
+<li>Updating, reinstalling or removing DOB Records never deletes them.</li>
+<li>To remove the helper: on a Mac, open <b>DOB Records Setup</b> and click <b>Remove helper…</b>; on Windows, use Settings → Apps → <b>DOB Records - Beta</b> → Uninstall. To remove the extension, right-click its icon in Chrome and choose <b>Remove from Chrome</b>.</li>
+</ul>
+
+<h2>Privacy</h2>
+<p>Read the <a href="privacy.html">privacy policy</a>.</p>
+</main>
+<footer><div>DOB Later · <a href="mailto:nyc.dob.later@gmail.com">nyc.dob.later@gmail.com</a> · <a href="privacy.html">Privacy policy</a></div></footer>
+</body></html>
