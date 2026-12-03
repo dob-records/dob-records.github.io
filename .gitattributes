@@ -1,0 +1,2 @@
+# Keep every release file byte-for-byte on Windows checkouts (no line-ending conversion).
+* -text
