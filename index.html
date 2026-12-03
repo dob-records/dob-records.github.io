@@ -12,28 +12,37 @@ a{color:var(--accent)}ol,ul{padding-left:1.3rem}li{margin:.3rem 0}.muted{color:v
 .box{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin:1rem 0}
 .btn{display:inline-block;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none;padding:.7rem 1.2rem;border-radius:8px;margin:.2rem 0}
 .btn:hover,.btn:focus-visible{filter:brightness(1.1);text-decoration:underline}
-.cta{margin:1.2rem 0 .4rem}.cta p{margin:.4rem 0}
+.cta{margin:1rem 0 1.4rem;padding:1rem 1.2rem}.cta p{margin:.3rem 0}
+.steps{padding-left:1.4rem}.steps>li{margin:.9rem 0}.steps .btn{margin:.5rem .5rem .3rem 0}
+.lead{font-size:1.1rem;margin:.2rem 0 .6rem}
 footer{border-top:1px solid var(--line);margin-top:2rem;color:var(--muted);font-size:.9rem}
 </style></head>
 <body>
 <header><div><a href="./">DOB Later <span>· DOB Records - Beta</span></a></div></header>
 <main>
 <h1>DOB Records - Beta</h1>
+<p class="lead">Back up your own NYC DOB NOW filings to a folder on your computer.</p>
+
+<div class="box cta">
+<p><b>DOB Records has two parts, and you need both.</b> Install them in this order:</p>
+<ol class="steps">
+<li><b>The helper</b> for your computer: it saves the backups to a folder on your computer.<br>
+ <a class="btn" href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Beta-mac.dmg">Download for Mac</a> <a class="btn" href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Setup-Windows.exe">Download for Windows</a><br>
+ <span class="muted">Mac: macOS 12 or later. Windows: 10 or 11. Free. See <a href="#getting-started">Getting started</a> for the one approval your computer asks for.</span></li>
+<li><b>The Chrome extension</b>: it reads your filings in DOB NOW.<br>
+ <a class="btn" href="https://chromewebstore.google.com/detail/dob-records-beta/ppadopoagnbdpkjnmlphogaaapdajbnn">Install from the Chrome Web Store</a></li>
+</ol>
+</div>
 <p>DOB Records is a Chrome extension with a small helper program for Mac and Windows. It backs up your own NYC DOB NOW filings, with the original documents DOB NOW provides, to a folder on your computer. It only reads DOB NOW: it never saves, submits, pays or changes anything there. Nothing is sent to us.</p>
 <p class="muted">Public beta. Free. DOB Records is not affiliated with or endorsed by the NYC Department of Buildings.</p>
 
-<div class="box cta">
-<p><b>You need two things:</b> the DOB Records extension for Chrome, and the free DOB Records helper for your Mac or Windows computer, which saves the backups to a folder on your computer.</p>
-<p><a class="btn" href="https://chromewebstore.google.com/detail/dob-records-beta/ppadopoagnbdpkjnmlphogaaapdajbnn">Install from the Chrome Web Store</a></p>
-<p>Helper: <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Beta-mac.dmg">download for Mac</a> · <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Setup-Windows.exe">download for Windows</a>. Step-by-step instructions are under <a href="#getting-started">Getting started</a>.</p>
-</div>
 
 <h2>Contact and support</h2>
 <p>E-mail <a href="mailto:nyc.dob.later@gmail.com">nyc.dob.later@gmail.com</a>. Say whether you use a Mac or Windows and what you saw. Please do not send passwords, and do not send filing documents unless we ask.</p>
 <p>If a backup goes wrong, click <b>Report a problem</b> in DOB Records. It writes a report you can read before sending; it contains no filing numbers, addresses, documents or screenshots.</p>
 
 <h2 id="getting-started">Getting started</h2>
-<p>Install both parts, in this order:</p>
+<p>Install both parts, in this order. Each takes a few minutes.</p>
 <ol>
 <li><b>Install the helper</b> (it saves the backups to your computer):
  <ul>
