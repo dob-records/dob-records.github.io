@@ -10,6 +10,9 @@ header a{color:var(--ink);text-decoration:none;font-weight:600}header span{color
 h1{font-size:1.7rem;margin:.6rem 0 .3rem;color:var(--accent)}h2{font-size:1.15rem;margin:1.8rem 0 .4rem;padding-top:.6rem;border-top:1px solid var(--line)}
 a{color:var(--accent)}ol,ul{padding-left:1.3rem}li{margin:.3rem 0}.muted{color:var(--muted)}
 .box{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.6rem 1rem;margin:1rem 0}
+.btn{display:inline-block;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none;padding:.7rem 1.2rem;border-radius:8px;margin:.2rem 0}
+.btn:hover,.btn:focus-visible{filter:brightness(1.1);text-decoration:underline}
+.cta{margin:1.2rem 0 .4rem}.cta p{margin:.4rem 0}
 footer{border-top:1px solid var(--line);margin-top:2rem;color:var(--muted);font-size:.9rem}
 </style></head>
 <body>
@@ -17,22 +20,30 @@ footer{border-top:1px solid var(--line);margin-top:2rem;color:var(--muted);font-
 <main>
 <h1>DOB Records - Beta</h1>
 <p>DOB Records is a Chrome extension with a small helper program for Mac and Windows. It backs up your own NYC DOB NOW filings, with the original documents DOB NOW provides, to a folder on your computer. It only reads DOB NOW: it never saves, submits, pays or changes anything there. Nothing is sent to us.</p>
-<p class="muted">Private beta, by invitation. Free. DOB Records is not affiliated with or endorsed by the NYC Department of Buildings.</p>
+<p class="muted">Public beta. Free. DOB Records is not affiliated with or endorsed by the NYC Department of Buildings.</p>
+
+<div class="box cta">
+<p><b>You need two things:</b> the DOB Records extension for Chrome, and the free DOB Records helper for your Mac or Windows computer, which saves the backups to a folder on your computer.</p>
+<p><a class="btn" href="https://chromewebstore.google.com/detail/dob-records-beta/ppadopoagnbdpkjnmlphogaaapdajbnn">Install from the Chrome Web Store</a></p>
+<p>Helper: <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Beta-mac.dmg">download for Mac</a> · <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Setup-Windows.exe">download for Windows</a>. Step-by-step instructions are under <a href="#getting-started">Getting started</a>.</p>
+</div>
 
 <h2>Contact and support</h2>
 <p>E-mail <a href="mailto:nyc.dob.later@gmail.com">nyc.dob.later@gmail.com</a>. Say whether you use a Mac or Windows and what you saw. Please do not send passwords, and do not send filing documents unless we ask.</p>
 <p>If a backup goes wrong, click <b>Report a problem</b> in DOB Records. It writes a report you can read before sending; it contains no filing numbers, addresses, documents or screenshots.</p>
 
-<h2>Getting started</h2>
+<h2 id="getting-started">Getting started</h2>
+<p>Install both parts, in this order:</p>
 <ol>
 <li><b>Install the helper</b> (it saves the backups to your computer):
  <ul>
  <li>Mac (macOS 12 or later): <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Beta-mac.dmg">download DOB Records for Mac</a> (.dmg, about 105 MB). Open it and double-click <b>DOB Records Setup</b>. The first time, macOS says it could not verify the app: click <b>Done</b>, then <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</li>
  <li>Windows 10 or 11: <a href="https://github.com/dob-records/dob-records.github.io/releases/latest/download/DOB-Records-Setup-Windows.exe">download DOB Records Setup for Windows</a> (.exe) and run it. If Windows shows “Windows protected your PC”, click <b>More info → Run anyway</b>. No administrator rights are needed.</li>
  </ul></li>
-<li><b>Add the extension</b> from the Chrome Web Store link in your invitation. The welcome page that opens checks the helper and explains what Chrome will ask.</li>
+<li><b>Add the extension</b> from the <a href="https://chromewebstore.google.com/detail/dob-records-beta/ppadopoagnbdpkjnmlphogaaapdajbnn">Chrome Web Store</a>: click <b>Add to Chrome</b>. The welcome page that opens checks that the helper is installed and explains what Chrome will ask. (If you add the extension before the helper, the welcome page asks you to run the installer “from your beta invitation”: that is the helper download in step 1.)</li>
 <li><b>Back up:</b> click the DOB Records icon, sign in to DOB NOW yourself, choose <b>Find my filings</b>, tick filings and click <b>Start Backup</b>. Afterwards, <b>Records</b> lists your backups; each backup also has its own page that opens in any browser.</li>
 </ol>
+<p class="muted">When the helper's installer finishes, it says to add the extension “from the link in your invitation”: use the Chrome Web Store button on this page.</p>
 <p class="muted">The beta helper is not registered with Apple or Microsoft, so each new version asks for that approval once. You never need to change security settings or use Terminal.</p>
 
 <h2>Try it with example records</h2>
